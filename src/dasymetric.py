@@ -140,34 +140,44 @@ def open_space_share(land, ring, use):
     return tuple(100 * (dev & (land == 21) & where).sum() / (dev & where).sum() for where in (ring, ~ring))
 
 
+def one_mile_cells(code):
+    """Per-cell method (c) people for one plant, with the 2020 block of each cell and its 1-mile circle."""
+    import blocks
+    land, transform, crs, bg = plant_window(code)
+    bg = bg.to_crs(crs).reset_index(drop=True)
+    b = blocks.blocks_in(bg.to_crs("EPSG:4269").total_bounds).to_crs(crs).reset_index(drop=True)
+    def burn(shapes):
+        return rasterize(shapes, out_shape=land.shape, transform=transform, fill=0, dtype="int32")
+    zone = burn([(g, i + 1) for i, g in enumerate(bg.geometry)])
+    block = burn([(g, i + 1) for i, g in enumerate(b.geometry)])
+    rings = areal.rings()
+    circle = rings[(rings["Plant_Code"] == code) & (rings["distance"] == 1)].to_crs(crs)
+    ring = burn([(g, 1) for g in circle.geometry]) == 1
+    empty = empty_block_mask(code)
+    developed = np.isin(land, DEVELOPED) & ~empty
+    per_cell = np.zeros(land.shape)
+    for i, people in enumerate(bg["Population"]):
+        mine = developed & (zone == i + 1)
+        if mine.any():
+            per_cell[mine] = people / mine.sum()
+    return dict(land=land, transform=transform, crs=crs, zone=zone, block=block, blocks=b, ring=ring,
+                empty=empty, developed=developed, per_cell=per_cell)
+
+
 def one_mile_by_block():
     """Method (c) people inside 1 mile, counted by the 2020 block they land in."""
-    import blocks
-    rows, rings, plants = [], areal.rings(), areal.plants().set_index("Plant_Code")
+    rows, plants = [], areal.plants().set_index("Plant_Code")
     for code in areal.WEST_TO_EAST:
-        land, transform, crs, bg = plant_window(code)
-        bg = bg.to_crs(crs).reset_index(drop=True)
-        b = blocks.blocks_in(bg.to_crs("EPSG:4269").total_bounds).to_crs(crs).reset_index(drop=True)
-        def burn(shapes):
-            return rasterize(shapes, out_shape=land.shape, transform=transform, fill=0, dtype="int32")
-        zone = burn([(g, i + 1) for i, g in enumerate(bg.geometry)])
-        block = burn([(g, i + 1) for i, g in enumerate(b.geometry)])
-        circle = rings[(rings["Plant_Code"] == code) & (rings["distance"] == 1)].to_crs(crs)
-        ring = burn([(g, 1) for g in circle.geometry]) == 1
-        developed = np.isin(land, DEVELOPED) & ~empty_block_mask(code)
-        per_cell = np.zeros(land.shape)
-        for i, people in enumerate(bg["Population"]):
-            mine = developed & (zone == i + 1)
-            if mine.any():
-                per_cell[mine] = people / mine.sum()
-        touching = np.isin(zone, np.setdiff1d(np.unique(zone[ring]), [0])) & ~empty_block_mask(code)
+        c = one_mile_cells(code)
+        land, zone, ring, b, developed = c["land"], c["zone"], c["ring"], c["blocks"], c["developed"]
+        touching = np.isin(zone, np.setdiff1d(np.unique(zone[ring]), [0])) & ~c["empty"]
         in_pct, out_pct = open_space_share(land, ring, touching)
-        inside = pd.DataFrame({"block": block[ring], "people": per_cell[ring], "developed": developed[ring]})
+        inside = pd.DataFrame({"block": c["block"][ring], "people": c["per_cell"][ring], "developed": developed[ring]})
         t = inside.groupby("block").agg(c_people=("people", "sum"), developed_cells=("developed", "sum")).reset_index()
         t = t[t["block"] > 0]
         t["GEOID20"] = b["GEOID20"].values[t["block"] - 1]
         t["block_pop_2020"] = b["POP20"].values[t["block"] - 1]
-        here = gpd.GeoSeries([plants.geometry[code]], crs=areal.CRS).to_crs(crs).iloc[0]
+        here = gpd.GeoSeries([plants.geometry[code]], crs=areal.CRS).to_crs(c["crs"]).iloc[0]
         t["holds_plant"] = b.geometry.contains(here).values[t["block"] - 1]
         rows.append(t.assign(Plant_Code=code, ring_developed_cells=int(developed[ring].sum()),
                              open_space_pct_ring=in_pct, open_space_pct_elsewhere=out_pct))

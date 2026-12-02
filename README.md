@@ -24,8 +24,9 @@ power plants, and how much does the answer depend on how the population is count
 | Population, method (b), and race | 2020 Census (PL 94-171), blocks; TIGER/Line 2020 blocks |
 | Land cover | **Annual NLCD, Collection 1.2, year 2025**, 30 m, from MRLC's web coverage service on the native grid (retrieved 2026-12-02; [doi:10.5066/P94UXNTS](https://doi.org/10.5066/P94UXNTS)) |
 | Income and poverty | ACS 2020-2024, tables B19001, B19013 and C17002 |
+| Building footprints (check inside 1 mile only) | [Microsoft US Building Footprints](https://github.com/microsoft/USBuildingFootprints), North Carolina file, retrieved 2026-12-02. Contains information from Microsoft US Building Footprints, made available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/) |
 
-The raw shapefiles and the NLCD windows are not in the repository; the sources above are public.
+The raw shapefiles, the NLCD windows and the building footprints are not in the repository; the sources above are public.
 Census API answers are cached in `data/`.
 
 ## Method
@@ -155,9 +156,39 @@ says class 21 most commonly includes large-lot single-family housing, so droppin
 <!-- sensitivity:end -->
 
 The date of the count also differs: (b) is 2020 and (c) spreads 2020-2024 ACS people. The size of that effect inside 1 mile
-was not separated, but it is unlikely to explain hundreds of people in a block where the census counted four. No
-housing or building data was used to confirm the reason; it rests on the block table above. Values are in
+was not separated, but it is unlikely to explain hundreds of people in a block where the census counted four. Values are in
 `results/method_comparison.csv` and `results/one_mile_blocks.csv`.
+
+**Building footprints: a partial check, not a confirmation.** Microsoft's US Building Footprints were laid over the same cells.
+A footprint says nothing about what a building is used for, and no parcel data was used, so this cannot show that (c) puts
+people on the plant's own property. It can show whether (c) gives a plant block many more people per building than the rest
+of the circle. Footprints under 500 m2 are counted as a rough stand-in for buildings that could be homes. That cutoff is a
+choice, not a building type.
+
+<!-- buildings:start -->
+| Inside 1 mile | (b) people | (c) people | footprints under 500 m2 | (b) per footprint | (c) per footprint | (c) people on cells with no footprint |
+|---|---:|---:|---:|---:|---:|---:|
+| Marshall, plant block | 4 | 361 | 35 | 0.1 | 10.3 | 87% |
+| Marshall, rest of the 1-mile circle | 485 | 777 | 276 | 1.8 | 2.8 | 77% |
+| Belews Creek, plant block | 41 | 106 | 51 | 0.8 | 2.1 | 90% |
+| Belews Creek, rest of the 1-mile circle | 5 | 31 | 0 | no footprints | no footprints | 100% |
+| Roxboro, plant block | 3 | 98 | 27 | 0.1 | 3.6 | 89% |
+| Roxboro, rest of the 1-mile circle | 31 | 72 | 41 | 0.8 | 1.7 | 95% |
+| Mayo, plant block | 75 | 436 | 32 | 2.3 | 13.6 | 93% |
+| Mayo, rest of the 1-mile circle | 3 | 21 | 0 | no footprints | no footprints | 100% |
+<!-- buildings:end -->
+
+- **Marshall and Roxboro: consistent with the plant-block reading.** In the plant block (c) gives 10.3 and 3.6 people per
+  small footprint, against 2.8 and 1.7 in the rest of the circle. The 2020 blocks give 0.1 in both plant blocks.
+- **Belews Creek and Mayo: no comparison possible.** The rest of each circle has no footprints at all, so there is
+  nothing to compare the plant block with.
+- **"No footprint" does not separate plant land from homes.** In the plant blocks 87% to 93% of (c)'s people are on cells
+  that touch no footprint, but so are 77% to 100% in the rest of the circle. NLCD cells are 30 m and most developed cells
+  are roads, yards and open space.
+- **The footprints are from different years.** Marshall's are from imagery of November and December 2019, Belews Creek's from May 2019
+  and Roxboro's from October 2018. Mayo is outside Microsoft's 2019-2020 update area, and its footprints carry no capture date; Microsoft says
+  footprints outside that area come from older imagery, about 2012 on average.
+- Values are in `results/plant_block_buildings.csv`. The footprint file is not in the repository (see Data).
 
 ### Race, income and poverty (3- and 5-mile circles)
 
@@ -251,4 +282,6 @@ python src/run.py && python src/readme_tables.py
 ```
 
 Put the TIGER/Line block group folders and the B01003 download in `../reference/`, and the three
-`tl_2020_*_tabblock20.zip` files in `data/raw/`.
+`tl_2020_*_tabblock20.zip` files in `data/raw/`. For the building check, download
+`NorthCarolina.geojson.zip` from the Microsoft link above and run `buildings.extract("<path to the zip>")` from `src/`;
+without it `run.py` skips that check.

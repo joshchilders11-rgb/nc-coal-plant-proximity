@@ -3,6 +3,7 @@ import pandas as pd
 
 import areal
 import blocks
+import buildings
 import dasymetric
 import demographics as dem
 import figures
@@ -69,6 +70,10 @@ def main():
     c = comparison()
     c.to_csv(paths.RESULTS / "method_comparison.csv", index=False, float_format="%.3f")
     dasymetric.plant_blocks().to_csv(paths.RESULTS / "one_mile_blocks.csv", index=False, float_format="%.3f")
+    try:
+        buildings.plant_block_table().to_csv(paths.RESULTS / "plant_block_buildings.csv", index=False, float_format="%.3f")
+    except FileNotFoundError as e:
+        print(f"Skipped the building check: {e}")
     t = totals(c)
     t.to_csv(paths.RESULTS / "five_mile_totals.csv", index=False, float_format="%.3f")
     d = demographics_table()

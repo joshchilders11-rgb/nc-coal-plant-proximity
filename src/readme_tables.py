@@ -40,6 +40,17 @@ k = k[k["holds_plant"]]
 blk = md(["Block holding the plant, inside 1 mile", "2020 residents, whole block", "(b) people", "(c) people", "share of the ring's developed cells", "share of (c) minus (b)"],
          [[r.Plant_Name, f"{r.block_pop_2020:,.0f}", f"{r.b_people:,.0f}", f"{r.c_people:,.0f}", f"{r.developed_pct_of_ring:.0f}%",
            f"{100 * r.excess / r.ring_gap:.0f}%"] for r in k.itertuples()])
+tables = []
+if (R / "plant_block_buildings.csv").exists():
+    f = pd.read_csv(R / "plant_block_buildings.csv").merge(t[["Plant_Code", "Plant_Name"]])
+    f["no_footprint_pct"] = 100 * f["c_people_no footprint"] / f["c_people"]
+    per = lambda people, n: f"{people / n:.1f}" if n else "no footprints"
+    tables.append(("buildings", md(
+        ["Inside 1 mile", "(b) people", "(c) people", "footprints under 500 m2", "(b) per footprint", "(c) per footprint",
+         "(c) people on cells with no footprint"],
+        [[f"{r.Plant_Name}, {r.where}", f"{r.b_people:,.0f}", f"{r.c_people:,.0f}", f"{r.footprints_under_500_m2:,.0f}",
+          per(r.b_people, r.footprints_under_500_m2), per(r.c_people, r.footprints_under_500_m2),
+          f"{r.no_footprint_pct:.0f}%"] for r in f.itertuples()])))
 d = pd.read_csv(R / "demographics.csv")
 
 
@@ -58,6 +69,6 @@ demo = md(["Area", "Median household income", "Below poverty", "White", "Black",
 
 path = paths.PROJECT / "README.md"
 text = path.read_text()
-for name, table in (("bands", bands), ("density", dens), ("totals", totals), ("sensitivity", sens), ("plantblocks", blk), ("demographics", demo)):
+for name, table in (("bands", bands), ("density", dens), ("totals", totals), ("sensitivity", sens), ("plantblocks", blk), ("demographics", demo), *tables):
     text = re.sub(f"(<!-- {name}:start -->).*?(<!-- {name}:end -->)", lambda m: f"{m[1]}\n{table}\n{m[2]}", text, flags=re.S)
 path.write_text(text)
