@@ -28,6 +28,18 @@ t = pd.read_csv(R / "five_mile_totals.csv")
 totals = md(["Within 5 miles", "(a) block groups", "(b) blocks", "(c) developed land", "b vs a", "c vs a"],
             [[r.Plant_Name, f"{r.a_block_groups:,.0f}", f"{r.b_blocks:,.0f}", f"{r.c_dasymetric:,.0f}",
               pct(r.b_vs_a_pct), pct(r.c_vs_a_pct)] for r in t.itertuples()])
+near = c[c["Band"] == "0-1 mi"]
+sens = md(["", "(a) block groups", "(b) blocks", "(c) developed land", "(c) without class 21", "(a) vs (b)", "(c) vs (b)", "(c) without 21 vs (b)"],
+          [[f"{r.Plant_Name}, 0-1 mi", f"{r.a_block_groups:,.0f}", f"{r.b_blocks:,.0f}", f"{r.c_dasymetric:,.0f}",
+            f"{r.c22_no_open_space:,.0f}", pct(r.a_vs_b_pct), pct(r.c_vs_b_pct), pct(r.c22_vs_b_pct)] for r in near.itertuples()]
+          + [[f"{r.Plant_Name}, within 5 mi", f"{r.a_block_groups:,.0f}", f"{r.b_blocks:,.0f}", f"{r.c_dasymetric:,.0f}",
+              f"{r.c22_no_open_space:,.0f}", *(pct(100 * (v / r.b_blocks - 1)) for v in (r.a_block_groups, r.c_dasymetric, r.c22_no_open_space))]
+             for r in t.itertuples()])
+k = pd.read_csv(R / "one_mile_blocks.csv").merge(t[["Plant_Code", "Plant_Name"]])
+k = k[k["holds_plant"]]
+blk = md(["Block holding the plant, inside 1 mile", "2020 residents, whole block", "(b) people", "(c) people", "share of the ring's developed cells", "share of (c) minus (b)"],
+         [[r.Plant_Name, f"{r.block_pop_2020:,.0f}", f"{r.b_people:,.0f}", f"{r.c_people:,.0f}", f"{r.developed_pct_of_ring:.0f}%",
+           f"{100 * r.excess / r.ring_gap:.0f}%"] for r in k.itertuples()])
 d = pd.read_csv(R / "demographics.csv")
 
 
@@ -46,6 +58,6 @@ demo = md(["Area", "Median household income", "Below poverty", "White", "Black",
 
 path = paths.PROJECT / "README.md"
 text = path.read_text()
-for name, table in (("bands", bands), ("density", dens), ("totals", totals), ("demographics", demo)):
+for name, table in (("bands", bands), ("density", dens), ("totals", totals), ("sensitivity", sens), ("plantblocks", blk), ("demographics", demo)):
     text = re.sub(f"(<!-- {name}:start -->).*?(<!-- {name}:end -->)", lambda m: f"{m[1]}\n{table}\n{m[2]}", text, flags=re.S)
 path.write_text(text)

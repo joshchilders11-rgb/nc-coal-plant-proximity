@@ -20,19 +20,23 @@ def comparison():
     out = areal.area_weighted_block_groups().rename(
         columns={"SUM_Pop_Est": "a_block_groups", "Density_sqmi": "a_density"})
     out = out.merge(ref[["Plant_Code", "distance", "SUM_Pop_Est"]].rename(columns={"SUM_Pop_Est": "arcgis"}))
-    for tag, df in (("b_blocks", blocks.area_weighted_blocks()), ("c_dasymetric", dasymetric.dasymetric())):
+    for tag, df in (("b_blocks", blocks.area_weighted_blocks()), ("c_dasymetric", dasymetric.dasymetric()),
+                    ("c22_no_open_space", dasymetric.dasymetric(dasymetric.NO_OPEN_SPACE))):
         out = out.merge(df[["Plant_Code", "distance", "SUM_Pop_Est", "Density_sqmi"]].rename(
-            columns={"SUM_Pop_Est": tag, "Density_sqmi": tag[0] + "_density"}))
-        out[tag[0] + "_vs_a_pct"] = 100 * (out[tag] / out["a_block_groups"] - 1)
+            columns={"SUM_Pop_Est": tag, "Density_sqmi": tag.split("_")[0] + "_density"}))
+        out[tag.split("_")[0] + "_vs_a_pct"] = 100 * (out[tag] / out["a_block_groups"] - 1)
+    for tag in ("a_block_groups", "c_dasymetric", "c22_no_open_space"):
+        out[tag.split("_")[0] + "_vs_b_pct"] = 100 * (out[tag] / out["b_blocks"] - 1)
     out = out.merge(dasymetric.land_shares()).merge(dasymetric.empty_block_share())
     return west_to_east(out)
 
 
 def totals(c):
-    cols = ["a_block_groups", "b_blocks", "c_dasymetric"]
+    cols = ["a_block_groups", "b_blocks", "c_dasymetric", "c22_no_open_space"]
     t = c.groupby(["Plant_Code", "Plant_Name"])[cols].sum().reset_index()
     t["b_vs_a_pct"] = 100 * (t["b_blocks"] / t["a_block_groups"] - 1)
     t["c_vs_a_pct"] = 100 * (t["c_dasymetric"] / t["a_block_groups"] - 1)
+    t["c22_vs_a_pct"] = 100 * (t["c22_no_open_space"] / t["a_block_groups"] - 1)
     return t.sort_values("Plant_Code", key=lambda s: s.map(ORDER))
 
 
@@ -64,6 +68,7 @@ def main():
     paths.FIGURES.mkdir(exist_ok=True)
     c = comparison()
     c.to_csv(paths.RESULTS / "method_comparison.csv", index=False, float_format="%.3f")
+    dasymetric.plant_blocks().to_csv(paths.RESULTS / "one_mile_blocks.csv", index=False, float_format="%.3f")
     t = totals(c)
     t.to_csv(paths.RESULTS / "five_mile_totals.csv", index=False, float_format="%.3f")
     d = demographics_table()

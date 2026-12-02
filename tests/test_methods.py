@@ -119,3 +119,28 @@ def test_the_reported_estimate_uses_the_empty_mask(monkeypatch):
     with_mask = inside_one_mile()
     monkeypatch.setattr(dasymetric, "empty_block_mask", lambda code: np.zeros(dasymetric.plant_window(code)[0].shape, bool))
     assert with_mask < inside_one_mile() / 2
+
+
+def test_open_space_can_be_given_zero_weight():
+    land = np.array([[21, 22, 23, 24]])
+    got = dasymetric.allocate(land, np.ones_like(land), np.array([[1, 1, 3, 0]]), {1: 90}, classes=(22, 23, 24))
+    assert got == pytest.approx({(1, 1): 30.0, (1, 3): 30.0})
+
+
+def test_people_by_block_add_up_to_the_one_mile_estimate():
+    by_block = dasymetric.one_mile_by_block()
+    ring = dasymetric.dasymetric()
+    ring = ring[ring["distance"] == 1].set_index("Plant_Code")["SUM_Pop_Est"]
+    assert by_block.groupby("Plant_Code")["c_people"].sum().to_dict() == pytest.approx(ring.to_dict(), rel=0.005)
+
+
+def test_plant_block_summary_counts_one_block_per_plant():
+    t = dasymetric.plant_blocks()
+    assert list(t["Plant_Code"]) == list(areal.WEST_TO_EAST)
+    assert (t["block_pop_2020"] >= 0).all() and t["developed_pct_of_ring"].between(0, 100).all()
+
+
+def test_open_space_share_is_measured_inside_and_outside_the_ring():
+    land = np.array([[21, 22, 21, 21, 22, 11]])
+    ring = np.array([[True, True, False, False, False, True]])
+    assert dasymetric.open_space_share(land, ring, np.ones_like(ring)) == pytest.approx((50.0, 200 / 3))

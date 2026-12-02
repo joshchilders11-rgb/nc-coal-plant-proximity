@@ -6,9 +6,11 @@ power plants, and how much does the answer depend on how the population is count
 **Answer.** Within 5 miles, three reasonable methods mostly agree. Inside 1 mile they do not.
 
 - **5-mile totals.** Blocks differ from block groups by -19% to +9%; the land-cover method by -4% to +4%.
-- **0-1 mile rings.** Blocks give 34% to 54% fewer people than block groups. The land-cover
-  method gives 41% fewer at Cliffside and 54% to 167% more at the other four. These are small
-  counts (35 to 1,138 people), and a 1-mile estimate from any of these methods should not be quoted as a precise number.
+- **Inside 1 mile, blocks are the benchmark here,** because they are
+  the only one of the three whose counts come from areas that small. Against blocks, block groups are 51% to 119% high, and the land-cover method is 10% low at Cliffside and
+  133% to 484% high at the other four. **At those four the land-cover method is further from blocks than plain block groups are.** It puts people on the
+  power plants ([why](#why-the-land-cover-method-misses-inside-1-mile)). Giving developed open space zero weight makes it worse.
+  The counts are small (35 to 1,138 people), so none should be quoted as a precise number.
 - **Not every difference runs the same way.** For Roxboro's 1-3 mile ring, blocks give 38% more.
 
 ![Estimated residents by plant, ring and method](figures/method_comparison.png)
@@ -38,7 +40,7 @@ Everything is measured in NAD83 / North Carolina (EPSG:32119). The rings do not 
 - **(c) Developed land only.** Each block group's ACS population is spread evenly over its NLCD cells in
   classes 21-24 (**weight 1 for each**) and nowhere else (**weight 0**, including open water). Developed cells whose
   center is in a 2020 block with no residents also get **weight 0**. The 21-24 weights are deliberately equal:
-  nothing here justifies a particular set of unequal ones.
+  nothing here justifies a particular set of unequal ones. A sensitivity check repeats (c) with class 21 at weight 0.
 
 ### Matching the ArcGIS result
 
@@ -108,11 +110,54 @@ deliberate mistakes (the wrong area in the denominator, and leaving out VA and S
 | Mayo, 3-5 mi | 38 | 33 | 35 | 6% | 2% |
 <!-- density:end -->
 
-**Why 0-1 mile is different.** NLCD calls the power plant itself developed, so developed land alone would place
-people on it. Within a mile, 74% of the developed cells at Cliffside and 37% at Roxboro are in 2020 blocks where nobody
-lives. Method (c) gives those cells nobody, which takes Cliffside's estimate from 557 to 192 and Roxboro's from 224 to 170.
-At Marshall, Belews Creek and Mayo only 2-4% of the developed cells are in empty blocks, so the correction barely changes
-them. Their estimates stay 54% to 167% above method (a), and this analysis does not establish why.
+### Why the land-cover method misses inside 1 mile
+
+Within a mile of a plant, the 2020 blocks in (b) are treated as the benchmark. A block's count was made at addresses inside that block. Method (c) starts from block groups that reach miles past the ring and decides where
+in them people are by land cover alone. Blocks are a benchmark and not the truth: they are from 2020, they carry privacy
+noise, and they are split by area at the ring's edge.
+
+**Where they disagree.** At Marshall, Belews Creek, Roxboro and Mayo, (c) is more than double the block count, and at Roxboro and Mayo
+nearly five times or more. At Cliffside (c) is 10% below.
+
+**The likely reason: (c) reads the power plant as housing.** NLCD calls the plant site, parking lots and roads developed, and
+(c) spreads people evenly over developed cells. It gives nobody to blocks with no residents, which catches Cliffside's
+plant (it stands in an empty block, as do 74% of the ring's developed cells). The other four plants stand in a block that has
+residents (4 to 151), so the rule does not catch them. That one block supplies 55% to 95% of the net gap between (c) and (b):
+
+<!-- plantblocks:start -->
+| Block holding the plant, inside 1 mile | 2020 residents, whole block | (b) people | (c) people | share of the ring's developed cells | share of (c) minus (b) |
+|---|---:|---:|---:|---:|---:|
+| Marshall | 4 | 4 | 361 | 36% | 55% |
+| Belews Creek | 68 | 41 | 106 | 78% | 71% |
+| Roxboro | 6 | 3 | 98 | 58% | 70% |
+| Mayo | 151 | 75 | 436 | 87% | 95% |
+<!-- plantblocks:end -->
+
+**Sensitivity check: class 21 (developed open space) at zero weight.** This moves (c) further from blocks in every 0-1 mile ring,
+including Cliffside, which goes from 10% below to 43% above. The likely reason is where class 21 is. In the block groups
+that reach each ring, it is 52% to 76% of the developed cells outside the ring and 14% to 50% of those inside it. Developed land
+in the rings is therefore weighted to classes 22-24. The [NLCD legend](https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description)
+says class 21 most commonly includes large-lot single-family housing, so dropping it takes weight away from homes and leaves it on the plant. Within 5 miles the choice matters much less for the totals.
+
+<!-- sensitivity:start -->
+|  | (a) block groups | (b) blocks | (c) developed land | (c) without class 21 | (a) vs (b) | (c) vs (b) | (c) without 21 vs (b) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Cliffside (Rogers), 0-1 mi | 326 | 213 | 192 | 305 | +53% | -10% | +43% |
+| Marshall, 0-1 mi | 738 | 489 | 1,138 | 1,382 | +51% | +133% | +183% |
+| Belews Creek, 0-1 mi | 72 | 46 | 137 | 213 | +57% | +198% | +365% |
+| Roxboro, 0-1 mi | 68 | 35 | 170 | 373 | +96% | +387% | +970% |
+| Mayo, 0-1 mi | 171 | 78 | 457 | 1,074 | +119% | +484% | +1274% |
+| Cliffside (Rogers), within 5 mi | 12,399 | 10,870 | 11,872 | 11,356 | +14% | +9% | +4% |
+| Marshall, within 5 mi | 35,000 | 35,171 | 36,567 | 35,861 | 0% | +4% | +2% |
+| Belews Creek, within 5 mi | 9,799 | 9,484 | 9,768 | 10,241 | +3% | +3% | +8% |
+| Roxboro, within 5 mi | 3,329 | 3,632 | 3,409 | 3,443 | -8% | -6% | -5% |
+| Mayo, within 5 mi | 3,087 | 2,501 | 3,048 | 3,138 | +23% | +22% | +26% |
+<!-- sensitivity:end -->
+
+The date of the count also differs: (b) is 2020 and (c) spreads 2020-2024 ACS people. The size of that effect inside 1 mile
+was not separated, but it is unlikely to explain hundreds of people in a block where the census counted four. No
+housing or building data was used to confirm the reason; it rests on the block table above. Values are in
+`results/method_comparison.csv` and `results/one_mile_blocks.csv`.
 
 ### Race, income and poverty (3- and 5-mile circles)
 
@@ -180,10 +225,11 @@ West to east, as in the original report.
 
 ## Limitations
 
-- **No method is the truth.** There is no head count for these circles, so this shows how far the methods differ, not which is right.
+- **No method is the truth.** There is no head count for these circles. Blocks are used as the benchmark inside 1 mile because
+  they are the closest thing to one. Beyond 1 mile the comparison shows how far the methods differ, not which is right.
 - **Area weighting assumes people are spread evenly** across each block group, which is least true where most of it is lake, forest or plant site.
 - **Developed land is not housing.** Roads and industry count as developed wherever their block has any residents.
-  Roads are visible on the maps.
+  Roads are visible on the maps. This is why (c) should not be used inside 1 mile of a plant.
 - **Method (c) mixes dates.** It spreads ACS 2020-2024 people using 2020 blocks to find the empty ones, so a block
   settled since 2020 is treated as empty.
 - **2020 block counts include noise** that the Census Bureau adds to protect privacy. It matters most for small areas and small race groups.

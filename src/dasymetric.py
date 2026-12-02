@@ -2,6 +2,7 @@
 
 Developed cells inside 2020 blocks with no residents get nobody.
 """
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 import rasterio
@@ -18,16 +19,17 @@ ORIGIN_X, ORIGIN_Y, CELL = -2415585.0, 3314805.0, 30.0   # native NLCD grid
 NLCD_LABEL = "Annual NLCD land cover, year 2025 (Collection 1.2), MRLC web coverage service"
 NLCD_CLASSES = {11, 12, 21, 22, 23, 24, 31, 41, 42, 43, 52, 71, 81, 82, 90, 95}
 DEVELOPED = (21, 22, 23, 24)   # each developed cell has weight 1; every other class has weight 0
+NO_OPEN_SPACE = (22, 23, 24)   # sensitivity check: developed open space (21) gets weight 0
 
 
-def allocate(land, zone, ring, population, empty=None):
+def allocate(land, zone, ring, population, empty=None, classes=DEVELOPED):
     """Spread each zone's people evenly over its developed cells; sum by (zone, ring).
 
     `zone` and `ring` hold positive ids, 0 = none. Cells in `empty` (2020 blocks with no
     residents) get nobody. Every zone in `population` must be complete in the arrays,
     otherwise its developed-cell count would be too small.
     """
-    developed = np.isin(land, DEVELOPED)
+    developed = np.isin(land, classes)
     if empty is not None:
         developed &= ~empty
     out = {}
@@ -97,7 +99,7 @@ def burn_rings(code):
                      out_shape=land.shape, transform=transform, fill=0, dtype="uint8").astype(bool)
 
 
-def dasymetric_pieces():
+def dasymetric_pieces(classes=DEVELOPED):
     rows, rings = [], areal.rings()
     for code in areal.WEST_TO_EAST:
         land, transform, crs, bg = plant_window(code)
@@ -108,7 +110,7 @@ def dasymetric_pieces():
         zone = burn([(g, i + 1) for i, g in enumerate(bg.geometry)])
         ring = burn(list(zip(mine.geometry, mine["distance"])))
         pops = {i + 1: p for i, p in enumerate(bg["Population"])}
-        for (z, d), people in allocate(land, zone, ring, pops, empty_block_mask(code)).items():
+        for (z, d), people in allocate(land, zone, ring, pops, empty_block_mask(code), classes).items():
             rows.append({"Plant_Code": code, "distance": d,
                          "GEOIDFQ": bg["GEOIDFQ"][z - 1], "Pop_Est": people})
     return pd.DataFrame(rows)
@@ -128,8 +130,63 @@ def land_shares():
     return pd.DataFrame(rows)
 
 
-def dasymetric():
-    return areal.summarise(dasymetric_pieces())
+def dasymetric(classes=DEVELOPED):
+    return areal.summarise(dasymetric_pieces(classes))
+
+
+def open_space_share(land, ring, use):
+    """Class 21 as a percent of developed cells, inside the ring and elsewhere in the same block groups."""
+    dev = np.isin(land, DEVELOPED) & use.astype(bool)
+    return tuple(100 * (dev & (land == 21) & where).sum() / (dev & where).sum() for where in (ring, ~ring))
+
+
+def one_mile_by_block():
+    """Method (c) people inside 1 mile, counted by the 2020 block they land in."""
+    import blocks
+    rows, rings, plants = [], areal.rings(), areal.plants().set_index("Plant_Code")
+    for code in areal.WEST_TO_EAST:
+        land, transform, crs, bg = plant_window(code)
+        bg = bg.to_crs(crs).reset_index(drop=True)
+        b = blocks.blocks_in(bg.to_crs("EPSG:4269").total_bounds).to_crs(crs).reset_index(drop=True)
+        def burn(shapes):
+            return rasterize(shapes, out_shape=land.shape, transform=transform, fill=0, dtype="int32")
+        zone = burn([(g, i + 1) for i, g in enumerate(bg.geometry)])
+        block = burn([(g, i + 1) for i, g in enumerate(b.geometry)])
+        circle = rings[(rings["Plant_Code"] == code) & (rings["distance"] == 1)].to_crs(crs)
+        ring = burn([(g, 1) for g in circle.geometry]) == 1
+        developed = np.isin(land, DEVELOPED) & ~empty_block_mask(code)
+        per_cell = np.zeros(land.shape)
+        for i, people in enumerate(bg["Population"]):
+            mine = developed & (zone == i + 1)
+            if mine.any():
+                per_cell[mine] = people / mine.sum()
+        touching = np.isin(zone, np.setdiff1d(np.unique(zone[ring]), [0])) & ~empty_block_mask(code)
+        in_pct, out_pct = open_space_share(land, ring, touching)
+        inside = pd.DataFrame({"block": block[ring], "people": per_cell[ring], "developed": developed[ring]})
+        t = inside.groupby("block").agg(c_people=("people", "sum"), developed_cells=("developed", "sum")).reset_index()
+        t = t[t["block"] > 0]
+        t["GEOID20"] = b["GEOID20"].values[t["block"] - 1]
+        t["block_pop_2020"] = b["POP20"].values[t["block"] - 1]
+        here = gpd.GeoSeries([plants.geometry[code]], crs=areal.CRS).to_crs(crs).iloc[0]
+        t["holds_plant"] = b.geometry.contains(here).values[t["block"] - 1]
+        rows.append(t.assign(Plant_Code=code, ring_developed_cells=int(developed[ring].sum()),
+                             open_space_pct_ring=in_pct, open_space_pct_elsewhere=out_pct))
+    return pd.concat(rows, ignore_index=True)
+
+
+def plant_blocks():
+    """The block that gets the most method (c) people beyond its own 2020 population, within 1 mile."""
+    import blocks
+    inside = one_mile_by_block()
+    p = blocks.block_pieces()
+    p = p[p["distance"] == 1].groupby(["Plant_Code", "GEOID20"])["Pop_Est"].sum().rename("b_people").reset_index()
+    t = inside.merge(p, how="left", on=["Plant_Code", "GEOID20"]).fillna({"b_people": 0})
+    t["excess"] = t["c_people"] - t["b_people"]
+    t["ring_gap"] = t.groupby("Plant_Code")["excess"].transform("sum")
+    t["developed_pct_of_ring"] = 100 * t["developed_cells"] / t["ring_developed_cells"]
+    top = t.loc[t.groupby("Plant_Code")["excess"].idxmax()].set_index("Plant_Code").loc[list(areal.WEST_TO_EAST)].reset_index()
+    return top[["Plant_Code", "GEOID20", "holds_plant", "block_pop_2020", "b_people", "c_people", "excess", "ring_gap",
+                "developed_pct_of_ring", "open_space_pct_ring", "open_space_pct_elsewhere"]]
 
 
 def empty_block_share():
