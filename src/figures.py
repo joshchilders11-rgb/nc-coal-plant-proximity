@@ -96,10 +96,15 @@ def plant_map(code, c):
     show = np.zeros(shape, "uint8")
     rasterio.warp.reproject(land, show, src_transform=transform, src_crs=crs, dst_transform=t,
                             dst_crs=areal.CRS, resampling=rasterio.warp.Resampling.nearest)
-    cls = np.select([np.isin(show, dasymetric.DEVELOPED), show == 11, show == 0], [1, 2, 3], 0)
-    axes[1].imshow(cls, extent=(x0, x1, y0, y1), cmap=ListedColormap(["#f1f0ea", "#b5485d", "#8fb8d8", "white"]), vmin=0, vmax=3,
+    nobody = np.zeros(shape, "uint8")
+    rasterio.warp.reproject(dasymetric.empty_block_mask(code).astype("uint8"), nobody, src_transform=transform, src_crs=crs,
+                            dst_transform=t, dst_crs=areal.CRS, resampling=rasterio.warp.Resampling.nearest)
+    built = np.isin(show, dasymetric.DEVELOPED)
+    cls = np.select([built & (nobody == 0), built, show == 11, show == 0], [1, 4, 2, 3], 0)
+    axes[1].imshow(cls, extent=(x0, x1, y0, y1), cmap=ListedColormap(["#f1f0ea", "#b5485d", "#8fb8d8", "white", "#7d7d78"]), vmin=0, vmax=4,
                    interpolation="nearest")
     axes[1].legend(handles=[Patch(color="#b5485d", label="Developed (21-24): weight 1"),
+                            Patch(color="#7d7d78", label="Developed, 2020 block with no residents: weight 0"),
                             Patch(color="#8fb8d8", label="Open water: weight 0"),
                             Patch(facecolor="#f1f0ea", edgecolor="#b5b5b0", label="Other land: weight 0")],
                    title="NLCD 2025 land cover", loc="upper left", bbox_to_anchor=(0, -0.01), ncol=2, frameon=False,

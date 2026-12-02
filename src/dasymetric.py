@@ -1,4 +1,7 @@
-"""Method (c): ACS block group population placed only on developed land (NLCD 21-24)."""
+"""Method (c): ACS block group population placed only on developed land (NLCD 21-24).
+
+Developed cells inside 2020 blocks with no residents get nobody.
+"""
 import numpy as np
 import pandas as pd
 import rasterio
@@ -17,13 +20,16 @@ NLCD_CLASSES = {11, 12, 21, 22, 23, 24, 31, 41, 42, 43, 52, 71, 81, 82, 90, 95}
 DEVELOPED = (21, 22, 23, 24)   # each developed cell has weight 1; every other class has weight 0
 
 
-def allocate(land, zone, ring, population):
+def allocate(land, zone, ring, population, empty=None):
     """Spread each zone's people evenly over its developed cells; sum by (zone, ring).
 
-    `zone` and `ring` hold positive ids, 0 = none. Every zone in `population` must be
-    complete in the arrays, otherwise its developed-cell count would be too small.
+    `zone` and `ring` hold positive ids, 0 = none. Cells in `empty` (2020 blocks with no
+    residents) get nobody. Every zone in `population` must be complete in the arrays,
+    otherwise its developed-cell count would be too small.
     """
     developed = np.isin(land, DEVELOPED)
+    if empty is not None:
+        developed &= ~empty
     out = {}
     for z, people in population.items():
         mine = developed & (zone == z)
@@ -73,6 +79,24 @@ def plant_window(plant_code):
         return data, src.transform, src.crs, bg
 
 
+def empty_block_mask(code):
+    """Cells whose centre is in a 2020 block with no residents, over the whole plant window."""
+    import blocks
+    land, transform, crs, bg = plant_window(code)
+    b = blocks.blocks_in(bg.to_crs("EPSG:4269").total_bounds)
+    zero = b.loc[b["POP20"] == 0].to_crs(crs)
+    return rasterize([(g, 1) for g in zero.geometry], out_shape=land.shape, transform=transform,
+                     fill=0, dtype="uint8").astype(bool)
+
+
+def burn_rings(code):
+    """True where a cell is inside the plant's 5-mile circle."""
+    land, transform, crs, _ = plant_window(code)
+    r = areal.rings()
+    return rasterize([(g, 1) for g in r[r["Plant_Code"] == code].to_crs(crs).geometry],
+                     out_shape=land.shape, transform=transform, fill=0, dtype="uint8").astype(bool)
+
+
 def dasymetric_pieces():
     rows, rings = [], areal.rings()
     for code in areal.WEST_TO_EAST:
@@ -84,7 +108,7 @@ def dasymetric_pieces():
         zone = burn([(g, i + 1) for i, g in enumerate(bg.geometry)])
         ring = burn(list(zip(mine.geometry, mine["distance"])))
         pops = {i + 1: p for i, p in enumerate(bg["Population"])}
-        for (z, d), people in allocate(land, zone, ring, pops).items():
+        for (z, d), people in allocate(land, zone, ring, pops, empty_block_mask(code)).items():
             rows.append({"Plant_Code": code, "distance": d,
                          "GEOIDFQ": bg["GEOIDFQ"][z - 1], "Pop_Est": people})
     return pd.DataFrame(rows)
@@ -109,17 +133,12 @@ def dasymetric():
 
 
 def empty_block_share():
-    """Share of each ring's developed cells lying in 2020 blocks with zero residents.
-
-    Such cells (plant sites, substations, roads) still receive people under method (c).
-    """
-    import blocks
-    rows, rings, b = [], areal.rings(), blocks.all_blocks()
+    """Share of each ring's developed cells in 2020 blocks with no residents (they get nobody)."""
+    rows, rings = [], areal.rings()
     for code in areal.WEST_TO_EAST:
         land, transform, crs, _ = plant_window(code)
         shape = dict(out_shape=land.shape, transform=transform, fill=0)
-        near = b[b.intersects(rings[rings["Plant_Code"] == code].union_all())].to_crs(crs)
-        empty = rasterize([(g, 1) for g in near.loc[near["POP20"] == 0].geometry], **shape).astype(bool)
+        empty = empty_block_mask(code)
         for r in rings[rings["Plant_Code"] == code].to_crs(crs).itertuples():
             mine = rasterize([(r.geometry, 1)], **shape).astype(bool) & np.isin(land, DEVELOPED)
             rows.append({"Plant_Code": code, "distance": r.distance,

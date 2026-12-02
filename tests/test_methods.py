@@ -2,8 +2,10 @@
 import numpy as np
 import pytest
 
-import stats
+import areal
+import blocks
 import dasymetric
+import stats
 
 
 def test_all_population_goes_to_developed_cells():
@@ -26,6 +28,31 @@ def test_block_group_without_developed_cells_is_refused():
     land = np.array([[11, 41]])
     with pytest.raises(ValueError, match="no developed cells"):
         dasymetric.allocate(land, np.ones_like(land), np.ones_like(land), {1: 10})
+
+
+def test_developed_cells_in_empty_blocks_get_nobody():
+    # 4 developed cells; the first is in a 2020 block with no residents, so the other 3 share 90 people.
+    land = np.array([[21, 22, 23, 24]])
+    ring = np.array([[1, 1, 3, 0]])
+    empty = np.array([[True, False, False, False]])
+    got = dasymetric.allocate(land, np.ones_like(land), ring, {1: 90}, empty)
+    assert got == pytest.approx({(1, 1): 30.0, (1, 3): 30.0})
+
+
+def test_block_group_whose_developed_cells_are_all_empty_is_refused():
+    land = np.array([[21, 22]])
+    with pytest.raises(ValueError, match="no developed cells"):
+        dasymetric.allocate(land, np.ones_like(land), np.ones_like(land), {1: 10}, np.array([[True, True]]))
+
+
+def test_empty_block_mask_covers_whole_block_groups_not_just_the_rings():
+    # Every block group's denominator is counted in full, so empty blocks outside the rings must be masked too.
+    code = areal.WEST_TO_EAST[0]
+    land, transform, crs, bg = dasymetric.plant_window(code)
+    mask = dasymetric.empty_block_mask(code)
+    assert mask.shape == land.shape
+    outside = ~dasymetric.burn_rings(code)
+    assert mask[outside].any()
 
 
 def test_moe_of_a_sum():
@@ -70,3 +97,25 @@ def test_interpolated_medians_reproduce_published_county_medians():
     import demographics
     check = demographics.median_check()
     assert (check["gap_pct"].abs() < 3).all(), check
+
+
+def test_empty_mask_never_covers_a_block_with_residents():
+    code = areal.WEST_TO_EAST[0]
+    land, transform, crs, bg = dasymetric.plant_window(code)
+    b = blocks.blocks_in(bg.to_crs("EPSG:4269").total_bounds)
+    lived_in = dasymetric.rasterize([(g, 1) for g in b.loc[b["POP20"] > 0].to_crs(crs).geometry], out_shape=land.shape,
+                                    transform=transform, fill=0, dtype="uint8").astype(bool)
+    mask = dasymetric.empty_block_mask(code)
+    assert mask.any() and not (mask & lived_in).any()
+
+
+def test_the_reported_estimate_uses_the_empty_mask(monkeypatch):
+    monkeypatch.setattr(areal, "WEST_TO_EAST", areal.WEST_TO_EAST[:1])
+
+    def inside_one_mile():
+        p = dasymetric.dasymetric_pieces()
+        return p.loc[p["distance"] == 1, "Pop_Est"].sum()
+
+    with_mask = inside_one_mile()
+    monkeypatch.setattr(dasymetric, "empty_block_mask", lambda code: np.zeros(dasymetric.plant_window(code)[0].shape, bool))
+    assert with_mask < inside_one_mile() / 2

@@ -31,6 +31,13 @@ def all_blocks():
     return out[out.intersects(reach.union_all())].reset_index(drop=True)
 
 
+def blocks_in(bounds_4269):
+    """Blocks (id, 2020 population, geometry) that touch a bounding box in EPSG:4269."""
+    frames = [gpd.read_file(paths.RAW / f"tl_2020_{s}_tabblock20.zip", bbox=tuple(bounds_4269),
+                            columns=["GEOID20", "POP20"]) for s in areal.STATES]
+    return pd.concat(frames, ignore_index=True)
+
+
 def _pieces(zones):
     p = areal.intersect(zones, all_blocks(), ["GEOID20", "POP20", "block_m2"])
     p["share"] = p["piece_m2"] / p["block_m2"]

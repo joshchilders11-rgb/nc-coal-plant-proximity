@@ -5,10 +5,10 @@ power plants, and how much does the answer depend on how the population is count
 
 **Answer.** Within 5 miles, three reasonable methods mostly agree. Inside 1 mile they do not.
 
-- **5-mile totals.** Blocks differ from block groups by -19% to +9%; the land-cover method by -5% to +2%.
+- **5-mile totals.** Blocks differ from block groups by -19% to +9%; the land-cover method by -4% to +4%.
 - **0-1 mile rings.** Blocks give 34% to 54% fewer people than block groups. The land-cover
-  method gives 53% to 227% more. These are small counts (35 to 1,131 people), and a
-  1-mile estimate from any of these methods should not be quoted as a precise number.
+  method gives 41% fewer at Cliffside and 54% to 167% more at the other four. These are small
+  counts (35 to 1,138 people), and a 1-mile estimate from any of these methods should not be quoted as a precise number.
 - **Not every difference runs the same way.** For Roxboro's 1-3 mile ring, blocks give 38% more.
 
 ![Estimated residents by plant, ring and method](figures/method_comparison.png)
@@ -36,8 +36,9 @@ Everything is measured in NAD83 / North Carolina (EPSG:32119). The rings do not 
 - **(b) Blocks, area-weighted.** The same arithmetic with 2020 Census blocks, which are much smaller. This is also an
   older population count, so (b) minus (a) mixes a method change with a date change.
 - **(c) Developed land only.** Each block group's ACS population is spread evenly over its NLCD cells in
-  classes 21-24 (**weight 1 for each**) and nowhere else (**weight 0**, including open water). The 21-24 weights are
-  deliberately equal: nothing here justifies a particular set of unequal ones.
+  classes 21-24 (**weight 1 for each**) and nowhere else (**weight 0**, including open water). Developed cells whose
+  center is in a 2020 block with no residents also get **weight 0**. The 21-24 weights are deliberately equal:
+  nothing here justifies a particular set of unequal ones.
 
 ### Matching the ArcGIS result
 
@@ -56,21 +57,21 @@ deliberate mistakes (the wrong area in the denominator, and leaving out VA and S
 <!-- bands:start -->
 | Plant, ring | ArcGIS | (a) block groups | (b) blocks | (c) developed land | b vs a | c vs a |
 |---|---:|---:|---:|---:|---:|---:|
-| Cliffside (Rogers), 0-1 mi | 326 | 326 | 213 | 557 | -35% | +71% |
-| Cliffside (Rogers), 1-3 mi | 3,446 | 3,449 | 2,602 | 2,667 | -25% | -23% |
-| Cliffside (Rogers), 3-5 mi | 8,618 | 8,624 | 8,054 | 8,601 | -7% | 0% |
-| Marshall, 0-1 mi | 737 | 738 | 489 | 1,131 | -34% | +53% |
-| Marshall, 1-3 mi | 9,229 | 9,235 | 7,525 | 7,837 | -19% | -15% |
-| Marshall, 3-5 mi | 25,006 | 25,027 | 27,156 | 26,751 | +9% | +7% |
-| Belews Creek, 0-1 mi | 72 | 72 | 46 | 128 | -36% | +79% |
-| Belews Creek, 1-3 mi | 2,129 | 2,131 | 1,734 | 1,793 | -19% | -16% |
-| Belews Creek, 3-5 mi | 7,589 | 7,596 | 7,704 | 7,927 | +1% | +4% |
-| Roxboro, 0-1 mi | 68 | 68 | 35 | 224 | -49% | +227% |
-| Roxboro, 1-3 mi | 817 | 817 | 1,130 | 895 | +38% | +10% |
-| Roxboro, 3-5 mi | 2,442 | 2,443 | 2,467 | 2,285 | +1% | -6% |
-| Mayo, 0-1 mi | 171 | 171 | 78 | 458 | -54% | +168% |
-| Mayo, 1-3 mi | 1,014 | 1,014 | 746 | 883 | -26% | -13% |
-| Mayo, 3-5 mi | 1,900 | 1,902 | 1,676 | 1,747 | -12% | -8% |
+| Cliffside (Rogers), 0-1 mi | 326 | 326 | 213 | 192 | -35% | -41% |
+| Cliffside (Rogers), 1-3 mi | 3,446 | 3,449 | 2,602 | 2,785 | -25% | -19% |
+| Cliffside (Rogers), 3-5 mi | 8,618 | 8,624 | 8,054 | 8,895 | -7% | +3% |
+| Marshall, 0-1 mi | 737 | 738 | 489 | 1,138 | -34% | +54% |
+| Marshall, 1-3 mi | 9,229 | 9,235 | 7,525 | 7,845 | -19% | -15% |
+| Marshall, 3-5 mi | 25,006 | 25,027 | 27,156 | 27,585 | +9% | +10% |
+| Belews Creek, 0-1 mi | 72 | 72 | 46 | 137 | -36% | +91% |
+| Belews Creek, 1-3 mi | 2,129 | 2,131 | 1,734 | 1,766 | -19% | -17% |
+| Belews Creek, 3-5 mi | 7,589 | 7,596 | 7,704 | 7,865 | +1% | +4% |
+| Roxboro, 0-1 mi | 68 | 68 | 35 | 170 | -49% | +148% |
+| Roxboro, 1-3 mi | 817 | 817 | 1,130 | 942 | +38% | +15% |
+| Roxboro, 3-5 mi | 2,442 | 2,443 | 2,467 | 2,296 | +1% | -6% |
+| Mayo, 0-1 mi | 171 | 171 | 78 | 457 | -54% | +167% |
+| Mayo, 1-3 mi | 1,014 | 1,014 | 746 | 840 | -26% | -17% |
+| Mayo, 3-5 mi | 1,900 | 1,902 | 1,676 | 1,750 | -12% | -8% |
 <!-- bands:end -->
 
 ### Within 5 miles
@@ -78,11 +79,11 @@ deliberate mistakes (the wrong area in the denominator, and leaving out VA and S
 <!-- totals:start -->
 | Within 5 miles | (a) block groups | (b) blocks | (c) developed land | b vs a | c vs a |
 |---|---:|---:|---:|---:|---:|
-| Cliffside (Rogers) | 12,399 | 10,870 | 11,825 | -12% | -5% |
-| Marshall | 35,000 | 35,171 | 35,719 | 0% | +2% |
-| Belews Creek | 9,799 | 9,484 | 9,848 | -3% | +1% |
-| Roxboro | 3,329 | 3,632 | 3,404 | +9% | +2% |
-| Mayo | 3,087 | 2,501 | 3,089 | -19% | 0% |
+| Cliffside (Rogers) | 12,399 | 10,870 | 11,872 | -12% | -4% |
+| Marshall | 35,000 | 35,171 | 36,567 | 0% | +4% |
+| Belews Creek | 9,799 | 9,484 | 9,768 | -3% | 0% |
+| Roxboro | 3,329 | 3,632 | 3,409 | +9% | +2% |
+| Mayo | 3,087 | 2,501 | 3,048 | -19% | -1% |
 <!-- totals:end -->
 
 ### Residents per square mile, and what is in the ring
@@ -90,27 +91,28 @@ deliberate mistakes (the wrong area in the denominator, and leaving out VA and S
 <!-- density:start -->
 | Plant, ring | (a) | (b) | (c) | developed | open water |
 |---|---:|---:|---:|---:|---:|
-| Cliffside (Rogers), 0-1 mi | 104 | 68 | 177 | 27% | 3% |
-| Cliffside (Rogers), 1-3 mi | 137 | 104 | 106 | 12% | 1% |
-| Cliffside (Rogers), 3-5 mi | 172 | 160 | 171 | 16% | 1% |
-| Marshall, 0-1 mi | 235 | 156 | 360 | 42% | 10% |
+| Cliffside (Rogers), 0-1 mi | 104 | 68 | 61 | 27% | 3% |
+| Cliffside (Rogers), 1-3 mi | 137 | 104 | 111 | 12% | 1% |
+| Cliffside (Rogers), 3-5 mi | 172 | 160 | 177 | 16% | 1% |
+| Marshall, 0-1 mi | 235 | 156 | 362 | 42% | 10% |
 | Marshall, 1-3 mi | 367 | 299 | 312 | 29% | 33% |
-| Marshall, 3-5 mi | 498 | 540 | 532 | 37% | 19% |
-| Belews Creek, 0-1 mi | 23 | 15 | 41 | 25% | 22% |
-| Belews Creek, 1-3 mi | 85 | 69 | 71 | 10% | 16% |
-| Belews Creek, 3-5 mi | 151 | 153 | 158 | 16% | 2% |
-| Roxboro, 0-1 mi | 22 | 11 | 71 | 33% | 27% |
-| Roxboro, 1-3 mi | 33 | 45 | 36 | 11% | 15% |
-| Roxboro, 3-5 mi | 49 | 49 | 45 | 8% | 4% |
-| Mayo, 0-1 mi | 54 | 25 | 146 | 21% | 13% |
-| Mayo, 1-3 mi | 40 | 30 | 35 | 7% | 10% |
+| Marshall, 3-5 mi | 498 | 540 | 549 | 37% | 19% |
+| Belews Creek, 0-1 mi | 23 | 15 | 44 | 25% | 22% |
+| Belews Creek, 1-3 mi | 85 | 69 | 70 | 10% | 16% |
+| Belews Creek, 3-5 mi | 151 | 153 | 156 | 16% | 2% |
+| Roxboro, 0-1 mi | 22 | 11 | 54 | 33% | 27% |
+| Roxboro, 1-3 mi | 33 | 45 | 37 | 11% | 15% |
+| Roxboro, 3-5 mi | 49 | 49 | 46 | 8% | 4% |
+| Mayo, 0-1 mi | 54 | 25 | 145 | 21% | 13% |
+| Mayo, 1-3 mi | 40 | 30 | 33 | 7% | 10% |
 | Mayo, 3-5 mi | 38 | 33 | 35 | 6% | 2% |
 <!-- density:end -->
 
-**Why 0-1 mile is different.** NLCD calls the power plant itself developed, so method (c) places people there. At
-Cliffside, 74% of the developed cells within a mile are in 2020 blocks where nobody lives; at Roxboro, 37%.
-At the other three plants the figure is 2-4%, so empty blocks do not explain the gap there, and this analysis
-does not establish what does.
+**Why 0-1 mile is different.** NLCD calls the power plant itself developed, so developed land alone would place
+people on it. Within a mile, 74% of the developed cells at Cliffside and 37% at Roxboro are in 2020 blocks where nobody
+lives. Method (c) gives those cells nobody, which takes Cliffside's estimate from 557 to 192 and Roxboro's from 224 to 170.
+At Marshall, Belews Creek and Mayo only 2-4% of the developed cells are in empty blocks, so the correction barely changes
+them. Their estimates stay 54% to 167% above method (a), and this analysis does not establish why.
 
 ### Race, income and poverty (3- and 5-mile circles)
 
@@ -180,7 +182,10 @@ West to east, as in the original report.
 
 - **No method is the truth.** There is no head count for these circles, so this shows how far the methods differ, not which is right.
 - **Area weighting assumes people are spread evenly** across each block group, which is least true where most of it is lake, forest or plant site.
-- **Developed land is not housing.** Roads, industry and the plants count as developed. Roads are visible on the maps.
+- **Developed land is not housing.** Roads and industry count as developed wherever their block has any residents.
+  Roads are visible on the maps.
+- **Method (c) mixes dates.** It spreads ACS 2020-2024 people using 2020 blocks to find the empty ones, so a block
+  settled since 2020 is treated as empty.
 - **2020 block counts include noise** that the Census Bureau adds to protect privacy. It matters most for small areas and small race groups.
 - **Margins of error are approximate.** They use the Census Bureau's formulas for sums and proportions, which ignore covariance between
   block groups, and area weighting adds error they do not measure. They also do not cover the ring's own overlap with its county.
