@@ -1,9 +1,20 @@
 # How many people live near North Carolina's coal plants, and how much does the method matter?
 
-**Question.** How many people live within 1, 3 and 5 miles of the state's five coal-capable
-power plants, and how much does the answer depend on how the population is counted?
+<!-- inshort:start -->
+## In short
 
-**Answer.** Within 5 miles, three reasonable methods mostly agree. Inside 1 mile they do not.
+![Estimated residents by plant, ring and method](figures/method_comparison.png)
+
+- **The question.** How many people live within 1, 3 and 5 miles of North Carolina's five coal-capable power plants, and does the answer change with the way people are counted?
+- **The answer.** Within 5 miles, 2,501 to 35,171 people per plant by 2020 Census blocks, and the block-group estimate is never more than 19% from that count. Inside 1 mile the methods part: at Mayo a land-cover method gives 457 residents where the census blocks count 78, about six times as many.
+- **Why it matters.** A count of people living close to a plant is only as good as the method behind it, and the closest ring is where the methods disagree most. The likely reason the land-cover method runs high there: it treats the plant site as developed land where people live.
+
+[Read the details](#the-answer-in-more-detail), or skip to the [maps](#maps).
+<!-- inshort:end -->
+
+## The answer in more detail
+
+Within 5 miles, three reasonable methods mostly agree. Inside 1 mile they do not.
 
 - **5-mile totals.** Blocks differ from block groups by -19% to +9%; the land-cover method by -4% to +4%.
 - **Inside 1 mile, blocks are the benchmark here,** because they are
@@ -12,8 +23,6 @@ power plants, and how much does the answer depend on how the population is count
   power plants ([why](#why-the-land-cover-method-misses-inside-1-mile)). Giving developed open space zero weight makes it worse.
   The counts are small (35 to 1,138 people), so none should be quoted as a precise number.
 - **Not every difference runs the same way.** For Roxboro's 1-3 mile ring, blocks give 38% more.
-
-![Estimated residents by plant, ring and method](figures/method_comparison.png)
 
 ## Data
 
