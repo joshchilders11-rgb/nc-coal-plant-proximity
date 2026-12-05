@@ -8,19 +8,26 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from shapely.geometry import box
 
+import sys
+
 import areal
 import dasymetric
 import paths
 
-INK, MUTED, GRID = "#1a1a1a", "#5f6368", "#e3e3e0"
-METHODS = [("a_block_groups", "(a) ACS block groups, area-weighted", "#0072B2", "o"),
-           ("b_blocks", "(b) 2020 Census blocks, area-weighted", "#D55E00", "s"),
-           ("c_dasymetric", "(c) ACS block groups on developed land", "#009E73", "D")]
+# Fonts, sizes and colors come from style/ at the repository root. To change them, edit
+# style/portfolio.mplstyle (fonts, sizes) or style/palette.py (colors), then rerun run.py.
+sys.path.insert(0, str(paths.PROJECT.parent / "style"))
+import palette  # noqa: E402
+
+palette.use()
+INK, MUTED, GRID = palette.INK, palette.MUTED, palette.GRID
+METHODS = [("a_block_groups", "(a) ACS block groups, area-weighted", palette.METHOD["a_block_groups"], "o"),
+           ("b_blocks", "(b) 2020 Census blocks, area-weighted", palette.METHOD["b_blocks"], "s"),
+           ("c_dasymetric", "(c) ACS block groups on developed land", palette.METHOD["c_dasymetric"], "D")]
 BREAKS = [0, 50, 150, 300, 1000, 100000]          # people per sq mi, first three from the ArcGIS layout
-RAMP = ["#fdebd9", "#fbc48c", "#f1934e", "#cf5f1b", "#8a3a0c"]
+RAMP = palette.DENSITY_RAMP
+LC = palette.LANDCOVER
 LABELS = ["under 50", "50-149", "150-299", "300-999", "1,000 or more"]
-plt.rcParams.update({"font.size": 9, "text.color": INK, "axes.labelcolor": INK,
-                     "xtick.color": MUTED, "ytick.color": INK, "figure.facecolor": "white"})
 
 
 def _save(fig, name):
@@ -36,7 +43,7 @@ def method_chart(c):
         ax.text(11, y - 0.8, g["Plant_Name"].iloc[0], weight="bold", va="center", ha="left")
         for r in g.itertuples():
             vals = [getattr(r, m[0]) for m in METHODS]
-            ax.plot([min(vals), max(vals)], [y, y], color="#c9c9c5", lw=2, zorder=1)
+            ax.plot([min(vals), max(vals)], [y, y], color=palette.BAND, lw=2, zorder=1)
             for (col, _, color, mark), v, dy in zip(METHODS, vals, (0, -0.2, 0.2)):
                 ax.scatter(v, y + dy, color=color, marker=mark, s=44, zorder=3, edgecolor="white", linewidth=0.8)
             ticks.append(y); labels.append(r.Band); y += 1
@@ -45,13 +52,12 @@ def method_chart(c):
     ax.set_xticks([10, 100, 1000, 10000]); ax.set_xticklabels(["10", "100", "1,000", "10,000"])
     ax.set_yticks(ticks, labels); ax.set_ylim(y - 1, -1.6)
     ax.grid(axis="x", color=GRID, lw=0.8); ax.set_axisbelow(True)
-    for s in ("top", "right", "left"):
-        ax.spines[s].set_visible(False)
+    ax.spines["left"].set_visible(False)
     ax.tick_params(axis="y", length=0)
     ax.set_xlabel("Estimated residents (log scale)")
-    ax.set_title("The method matters most inside 1 mile and little at 3-5 miles", loc="left", weight="bold")
+    ax.set_title("The method matters most inside 1 mile and little at 3-5 miles")
     ax.legend(handles=[Line2D([], [], color=c_, marker=m, ls="", ms=7, label=l) for _, l, c_, m in METHODS],
-              loc="upper center", bbox_to_anchor=(0.45, -0.08), ncol=1, frameon=False)
+              loc="upper center", bbox_to_anchor=(0.45, -0.08), ncol=1)
     _save(fig, "method_comparison.png")
 
 
@@ -66,7 +72,8 @@ def _scale(ax, miles, x=0.06, y=0.05):
 def _frame(ax):
     ax.set_xticks([]); ax.set_yticks([]); ax.set_xlabel(""); ax.set_ylabel("")
     for s in ax.spines.values():
-        s.set_color("#b5b5b0")
+        s.set_visible(True)
+        s.set_color(palette.RULE)
 
 
 def plant_map(code, c):
@@ -87,8 +94,8 @@ def plant_map(code, c):
     near.plot(ax=axes[0], column="density", cmap=ListedColormap(RAMP), norm=BoundaryNorm(BREAKS, 5),
               edgecolor="white", linewidth=0.5)
     axes[0].legend(handles=[Patch(color=k, label=l) for k, l in zip(RAMP, LABELS)], title="Residents per sq mi (ACS 2020-24)",
-                   loc="upper left", bbox_to_anchor=(0, -0.01), ncol=3, frameon=False, fontsize=8, title_fontsize=8, alignment="left")
-    axes[0].set_title("Block group density", loc="left", fontsize=10)
+                   loc="upper left", bbox_to_anchor=(0, -0.01), ncol=3, fontsize=8, title_fontsize=8, alignment="left")
+    axes[0].set_title("Block group density", fontsize=10, weight="normal")
     land, transform, crs, _ = dasymetric.plant_window(code)
     import rasterio.warp
     shape = (int((y1 - y0) / 30), int((x1 - x0) / 30))
@@ -101,15 +108,15 @@ def plant_map(code, c):
                             dst_transform=t, dst_crs=areal.CRS, resampling=rasterio.warp.Resampling.nearest)
     built = np.isin(show, dasymetric.DEVELOPED)
     cls = np.select([built & (nobody == 0), built, show == 11, show == 0], [1, 4, 2, 3], 0)
-    axes[1].imshow(cls, extent=(x0, x1, y0, y1), cmap=ListedColormap(["#f1f0ea", "#b5485d", "#8fb8d8", "white", "#7d7d78"]), vmin=0, vmax=4,
+    axes[1].imshow(cls, extent=(x0, x1, y0, y1), cmap=ListedColormap([LC["other"], LC["developed"], LC["water"], LC["outside"], LC["developed_empty"]]), vmin=0, vmax=4,
                    interpolation="nearest")
-    axes[1].legend(handles=[Patch(color="#b5485d", label="Developed (21-24): weight 1"),
-                            Patch(color="#7d7d78", label="Developed, 2020 block with no residents: weight 0"),
-                            Patch(color="#8fb8d8", label="Open water: weight 0"),
-                            Patch(facecolor="#f1f0ea", edgecolor="#b5b5b0", label="Other land: weight 0")],
-                   title="NLCD 2025 land cover", loc="upper left", bbox_to_anchor=(0, -0.01), ncol=2, frameon=False,
+    axes[1].legend(handles=[Patch(color=LC["developed"], label="Developed (21-24): weight 1"),
+                            Patch(color=LC["developed_empty"], label="Developed, 2020 block with no residents: weight 0"),
+                            Patch(color=LC["water"], label="Open water: weight 0"),
+                            Patch(facecolor=LC["other"], edgecolor=palette.RULE, label="Other land: weight 0")],
+                   title="NLCD 2025 land cover", loc="upper left", bbox_to_anchor=(0, -0.01), ncol=2,
                    fontsize=8, title_fontsize=8, alignment="left")
-    axes[1].set_title("Where method (c) puts people", loc="left", fontsize=10)
+    axes[1].set_title("Where method (c) puts people", fontsize=10, weight="normal")
     for ax in axes:
         rings.boundary.plot(ax=ax, color=INK, lw=1.1)
         if border is not None:
@@ -136,10 +143,10 @@ def locator():
     counties = bg.dissolve(["STATEFP", "COUNTYFP"]).reset_index()
     nc = counties[counties["STATEFP"] == "37"]
     fig, ax = plt.subplots(figsize=(11, 5))
-    counties[counties["STATEFP"] != "37"].plot(ax=ax, color="#f4f4f1", edgecolor="#e3e3e0", lw=0.4)
-    nc.plot(ax=ax, color="#e9e7df", edgecolor="white", lw=0.5)
+    counties[counties["STATEFP"] != "37"].plot(ax=ax, color=palette.LAND_FAINT, edgecolor=GRID, lw=0.4)
+    nc.plot(ax=ax, color=palette.LAND, edgecolor="white", lw=0.5)
     nc.dissolve().boundary.plot(ax=ax, color=INK, lw=1)
-    areal.buffers((5,)).plot(ax=ax, color="#f1934e", alpha=0.6, edgecolor="#8a3a0c", lw=1)
+    areal.buffers((5,)).plot(ax=ax, color=RAMP[2], alpha=0.6, edgecolor=RAMP[4], lw=1)
     offset = {2721: (0, -26), 2727: (0, 14), 8042: (0, 14), 2712: (-30, 14), 6250: (30, 14)}
     for i, code in enumerate(areal.WEST_TO_EAST, 1):
         p = areal.plants().set_index("Plant_Code").loc[code]
@@ -149,7 +156,7 @@ def locator():
     x0, y0, x1, y1 = nc.total_bounds
     ax.set_xlim(x0 - 15000, x1 + 15000); ax.set_ylim(y0 - 15000, y1 + 25000); ax.set_aspect("equal"); _frame(ax)
     _scale(ax, 50)
-    ax.set_title("Five coal-capable plants, numbered west to east (orange: 5-mile circles)", loc="left", weight="bold")
+    ax.set_title("Five coal-capable plants, numbered west to east (orange: 5-mile circles)")
     fig.text(0.125, 0.04, "Sources: plant locations from reference/p2_plants.csv; U.S. Census Bureau TIGER/Line 2024. "
              "NAD83 / North Carolina (EPSG:32119), north up. Author: Josh Childers.", fontsize=7, color=MUTED)
     _save(fig, "map_0_locator.png")

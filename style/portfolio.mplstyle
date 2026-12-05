@@ -1,0 +1,47 @@
+# Portfolio figure style, shared by projects 01 and 04.
+#
+# HOW TO CHANGE THE LOOK
+#   Fonts:   edit the "font.sans-serif" line below (first font found on the machine wins).
+#   Sizes:   edit "font.size" (everything else is set relative to it).
+#   Colors:  edit style/palette.py, not this file. This file only holds the neutral
+#            text, axis and grid colors, in the block marked NEUTRALS.
+# Then rerun the figure scripts (see the "Reproducing" section of each project README).
+
+# FONTS AND SIZES
+font.family: sans-serif
+font.sans-serif: Helvetica Neue, Helvetica, Arial, DejaVu Sans
+font.size: 10
+axes.titlesize: 12
+axes.titleweight: bold
+axes.titlelocation: left
+axes.titlepad: 10
+axes.labelsize: 10
+xtick.labelsize: 9
+ytick.labelsize: 9
+legend.fontsize: 9
+legend.title_fontsize: 9
+figure.titlesize: 13
+figure.titleweight: bold
+
+# NEUTRALS (keep in step with INK, MUTED and GRID in palette.py)
+text.color: 1a1a1a
+axes.labelcolor: 1a1a1a
+axes.edgecolor: b5b5b0
+xtick.color: 5f6368
+ytick.color: 5f6368
+grid.color: e3e3e0
+grid.linewidth: 0.8
+figure.facecolor: white
+axes.facecolor: white
+savefig.facecolor: white
+
+# FIGURE DEFAULTS
+axes.spines.top: False
+axes.spines.right: False
+axes.axisbelow: True
+axes.linewidth: 0.8
+lines.linewidth: 1.2
+lines.markersize: 4
+legend.frameon: False
+figure.dpi: 100
+savefig.dpi: 200
