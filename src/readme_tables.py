@@ -1,5 +1,6 @@
 """Fill the tables in README.md from results/*.csv (python src/readme_tables.py)."""
 import re
+import sys
 
 import pandas as pd
 
@@ -42,8 +43,23 @@ def in_short(c, t):
         "", "[Read the details](#the-answer-in-more-detail), or skip to the [maps](#maps)."])
 
 
+def one_line(c, t):
+    """One sentence for the portfolio landing page, from the same tables as in_short."""
+    lo, hi = t["b_blocks"].min(), t["b_blocks"].max()
+    gap5 = t["b_vs_a_pct"].abs().max()
+    near = c[c["Band"] == "0-1 mi"]
+    w = near.loc[near["c_vs_b_pct"].idxmax()]
+    times = round(w.c_dasymetric / w.b_blocks)
+    return (f"Within 5 miles of each plant the 2020 Census block count runs from {lo:,.0f} to {hi:,.0f} people and the block-group "
+            f"estimate stays within {gap5:.0f}% of it, but inside 1 mile a land-cover method gives about "
+            f"{WORDS.get(times, str(times))} times the block count at {w.Plant_Name}.")
+
+
 def main():
     c = pd.read_csv(R / "method_comparison.csv")
+    if "--one-line" in sys.argv:
+        print(one_line(c, pd.read_csv(R / "five_mile_totals.csv")))
+        return
     bands = md(["Plant, ring", "ArcGIS", "(a) block groups", "(b) blocks", "(c) developed land", "b vs a", "c vs a"],
                [[f"{r.Plant_Name}, {r.Band}", f"{r.arcgis:,.0f}", f"{r.a_block_groups:,.0f}", f"{r.b_blocks:,.0f}",
                  f"{r.c_dasymetric:,.0f}", pct(r.b_vs_a_pct), pct(r.c_vs_a_pct)] for r in c.itertuples()])

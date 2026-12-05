@@ -32,3 +32,9 @@ def test_readme_carries_the_generated_block_right_after_the_title():
     readme = (paths.PROJECT / "README.md").read_text()
     assert readme.index("## In short") < readme.index("## Data")
     assert "<!-- inshort:start -->" in readme and "<!-- inshort:end -->" in readme
+
+
+def test_one_line_result_is_one_sentence_with_numbers_from_the_tables():
+    s = readme_tables.one_line(C, T)
+    assert "740 to 1,150" in s and "13%" in s and "five times" in s
+    assert s.count(". ") == 0 and s.endswith(".")
