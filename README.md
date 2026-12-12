@@ -281,16 +281,49 @@ West to east, as in the original report.
 - **"Its county" is the plant's county** in the plant table. Several circles reach others: 45% of Cliffside's
   5-mile area is in Rutherford County and 38% in Cleveland; 37% of Marshall's is in Lincoln.
 
-## Run it
+## How to reproduce
+
+Python 3.12 (the results here were made with 3.12.13).
 
 ```bash
+python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-export CENSUS_API_KEY=your-key      # only needed if data/*.csv is missing
 python -m pytest tests
-python src/run.py && python src/readme_tables.py
 ```
 
-Put the TIGER/Line block group folders and the B01003 download in `reference/`, and the three
-`tl_2020_*_tabblock20.zip` files in `data/raw/`. For the building check, download
-`NorthCarolina.geojson.zip` from the Microsoft link above and run `buildings.extract("<path to the zip>")` from `src/`;
-without it `run.py` skips that check.
+A fresh clone has the code, the result tables, the figures and the cached Census API answers
+(`data/*.csv`), but not the large downloads. Without them 38 tests are skipped and say so; the other
+25 run. To rerun the whole analysis, fetch these first:
+
+| Put here | What | Where to get it |
+|---|---|---|
+| `reference/tl_2024_37_bg/`, `reference/tl_2024_45_bg/`, `reference/tl_2024_51_bg/` | TIGER/Line 2024 block groups for NC, SC and VA, unzipped (each folder holds `tl_2024_37_bg.shp` and so on) | `https://www2.census.gov/geo/tiger/TIGER2024/BG/` |
+| `reference/ACSDT5Y2024.B01003_<date>/` | ACS 2020-2024 five-year table B01003 for block groups in the three states, as downloaded and unzipped from data.census.gov (the folder name starts `ACSDT5Y2024.B01003`) | `https://data.census.gov/` |
+| `data/raw/tl_2020_37_tabblock20.zip`, `data/raw/tl_2020_45_tabblock20.zip`, `data/raw/tl_2020_51_tabblock20.zip` | TIGER/Line 2020 blocks, left zipped | `https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/` |
+| `data/raw/nlcd2025_2712.tif`, `nlcd2025_2721.tif`, `nlcd2025_2727.tif`, `nlcd2025_6250.tif`, `nlcd2025_8042.tif` | Annual NLCD 2025 windows, one per plant | Nothing to do: `run.py` fetches each window from MRLC's web coverage service the first time |
+| `data/raw/ms_buildings_near_plants.gpkg` (optional) | Building footprints for the check inside 1 mile | Download `NorthCarolina.geojson.zip` from the Microsoft link under Data, then run `buildings.extract("<path to the zip>")` from `src/`. Without it `run.py` skips that check |
+
+Then, in order:
+
+```bash
+export CENSUS_API_KEY=your-key      # only needed if a data/*.csv file is missing; the key is never written to a file
+python src/run.py                   # all three methods, result tables, figures
+python src/readme_tables.py         # rewrites the generated tables in this README
+python -m pytest tests              # now nothing is skipped
+```
+
+## Data sources and licenses
+
+The code is under the MIT License (`LICENSE`). The result tables, figures and reference tables I made
+are under CC BY 4.0 (`LICENSE-data`). Third-party data keeps its own terms and is not relicensed here:
+
+- **U.S. Census Bureau**: 2020 Census counts, American Community Survey 2020-2024 estimates and
+  TIGER/Line boundaries. The Census API answers cached in `data/` are Census data.
+- **Annual NLCD land cover** (U.S. Geological Survey, MRLC): cited by DOI under Data.
+- **Microsoft US Building Footprints**: Open Database License (ODbL), as noted under Data. The
+  footprints themselves are not in the repository.
+- **U.S. Energy Information Administration, Form EIA-860**: the plant locations in
+  `reference/p2_plants.csv` are credited to EIA-860 on the original layout.
+
+`maintenance/count_signed_urls.sh` checks that no signed storage address is in the history; this
+project reads none, so its count is 0.

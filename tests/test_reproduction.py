@@ -23,12 +23,14 @@ def test_there_are_15_reference_bands():
     assert len(EXPECTED) == 15 and len(CASES) == 30
 
 
+@pytest.mark.needs_raw
 @pytest.mark.parametrize("plant,distance,field,expected", CASES)
 def test_matches_arcgis(result, plant, distance, field, expected):
     got = result.loc[(plant, distance), field]
     assert abs(got / expected - 1) <= TOLERANCE, f"{got} vs {expected}"
 
 
+@pytest.mark.needs_raw
 def test_pieces_match_arcgis(result):
     """Same block group pieces as the ArcGIS intersect, apart from slivers."""
     ref = pd.read_csv(paths.REFERENCE / "p2_pieces.csv", encoding="utf-8-sig")

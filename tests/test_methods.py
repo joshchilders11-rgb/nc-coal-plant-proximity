@@ -45,6 +45,7 @@ def test_block_group_whose_developed_cells_are_all_empty_is_refused():
         dasymetric.allocate(land, np.ones_like(land), np.ones_like(land), {1: 10}, np.array([[True, True]]))
 
 
+@pytest.mark.needs_raw
 def test_empty_block_mask_covers_whole_block_groups_not_just_the_rings():
     # Every block group's denominator is counted in full, so empty blocks outside the rings must be masked too.
     code = areal.WEST_TO_EAST[0]
@@ -77,6 +78,7 @@ def test_only_one_zero_estimate_moe_is_counted():
     assert stats.moe_sum([3, 12, 12], estimates=[5, 0, 0]) == pytest.approx(np.sqrt(9 + 144))
 
 
+@pytest.mark.needs_raw
 def test_blocks_fully_inside_keep_all_their_people():
     import blocks
     pieces = blocks.block_pieces()
@@ -85,6 +87,7 @@ def test_blocks_fully_inside_keep_all_their_people():
     assert np.allclose(whole["Pop_Est"], whole["POP20"])
 
 
+@pytest.mark.needs_raw
 def test_block_race_table_adds_up():
     import blocks
     race = blocks.race_by_block()
@@ -99,6 +102,7 @@ def test_interpolated_medians_reproduce_published_county_medians():
     assert (check["gap_pct"].abs() < 3).all(), check
 
 
+@pytest.mark.needs_raw
 def test_empty_mask_never_covers_a_block_with_residents():
     code = areal.WEST_TO_EAST[0]
     land, transform, crs, bg = dasymetric.plant_window(code)
@@ -109,6 +113,7 @@ def test_empty_mask_never_covers_a_block_with_residents():
     assert mask.any() and not (mask & lived_in).any()
 
 
+@pytest.mark.needs_raw
 def test_the_reported_estimate_uses_the_empty_mask(monkeypatch):
     monkeypatch.setattr(areal, "WEST_TO_EAST", areal.WEST_TO_EAST[:1])
 
@@ -127,6 +132,7 @@ def test_open_space_can_be_given_zero_weight():
     assert got == pytest.approx({(1, 1): 30.0, (1, 3): 30.0})
 
 
+@pytest.mark.needs_raw
 def test_people_by_block_add_up_to_the_one_mile_estimate():
     by_block = dasymetric.one_mile_by_block()
     ring = dasymetric.dasymetric()
@@ -134,6 +140,7 @@ def test_people_by_block_add_up_to_the_one_mile_estimate():
     assert by_block.groupby("Plant_Code")["c_people"].sum().to_dict() == pytest.approx(ring.to_dict(), rel=0.005)
 
 
+@pytest.mark.needs_raw
 def test_plant_block_summary_counts_one_block_per_plant():
     t = dasymetric.plant_blocks()
     assert list(t["Plant_Code"]) == list(areal.WEST_TO_EAST)
