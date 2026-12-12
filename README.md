@@ -293,7 +293,7 @@ python -m pytest tests
 
 A fresh clone has the code, the result tables, the figures and the cached Census API answers
 (`data/*.csv`), but not the large downloads. Without them 38 tests are skipped and say so; the other
-25 run. To rerun the whole analysis, fetch these first:
+27 run. To rerun the whole analysis, fetch these first:
 
 | Put here | What | Where to get it |
 |---|---|---|
