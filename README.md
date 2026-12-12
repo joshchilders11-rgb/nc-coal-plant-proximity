@@ -60,7 +60,7 @@ deliberate mistakes (the wrong area in the denominator, and leaving out VA and S
 
 | ArcGIS Pro model | ArcGIS Pro layout | Python |
 |---|---|---|
-| <img src="../reference/p2_model.svg" width="300" alt="ArcGIS model diagram"> | <img src="../reference/p2_layout.png" width="300" alt="ArcGIS layout"> | <img src="figures/map_0_locator.png" width="300" alt="Python locator map"> |
+| <img src="reference/p2_model.svg" width="300" alt="ArcGIS model diagram"> | <img src="reference/p2_layout.png" width="300" alt="ArcGIS layout"> | <img src="figures/map_0_locator.png" width="300" alt="Python locator map"> |
 
 ## Results
 
@@ -290,7 +290,7 @@ python -m pytest tests
 python src/run.py && python src/readme_tables.py
 ```
 
-Put the TIGER/Line block group folders and the B01003 download in `../reference/`, and the three
+Put the TIGER/Line block group folders and the B01003 download in `reference/`, and the three
 `tl_2020_*_tabblock20.zip` files in `data/raw/`. For the building check, download
 `NorthCarolina.geojson.zip` from the Microsoft link above and run `buildings.extract("<path to the zip>")` from `src/`;
 without it `run.py` skips that check.

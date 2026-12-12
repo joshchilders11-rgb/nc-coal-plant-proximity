@@ -1,4 +1,5 @@
-"""Portfolio colors, shared by every figure in projects 01 and 04 and by the docs/ site.
+"""Figure colors. The same file is used in the sister repository nc-datacenter-construction-detection,
+so the "Project 04" entries below are unused here and kept only so the two copies stay identical.
 
 HOW TO CHANGE THE LOOK
   Colors:  edit the hex values in this file. Each name is used by role, so changing
@@ -6,7 +7,7 @@ HOW TO CHANGE THE LOOK
            and the interactive map at once.
   Fonts and sizes:  edit style/portfolio.mplstyle (the "font.sans-serif" and
            "font.size" lines).
-Then rerun the figure scripts and `python style/build_css.py` for the site.
+Then rerun the figure scripts (`python src/run.py`).
 
 The hues are the Okabe-Ito set, chosen to stay apart for readers with color-vision
 deficiency. RESULT's three hues were checked on all pairs with the dataviz palette

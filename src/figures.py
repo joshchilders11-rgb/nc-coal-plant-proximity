@@ -16,7 +16,7 @@ import paths
 
 # Fonts, sizes and colors come from style/ at the repository root. To change them, edit
 # style/portfolio.mplstyle (fonts, sizes) or style/palette.py (colors), then rerun run.py.
-sys.path.insert(0, str(paths.PROJECT.parent / "style"))
+sys.path.insert(0, str(paths.STYLE))
 import palette  # noqa: E402
 
 palette.use()

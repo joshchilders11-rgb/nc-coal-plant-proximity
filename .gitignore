@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.env
+# Large inputs, downloadable from the Census Bureau and MRLC (see "Reproducing" in the README)
+data/raw/
+reference/tl_2024_*_bg/
+reference/ACSDT5Y2024*/
+# Course geodatabase: not redistributed
+reference/*.gdb.zip
